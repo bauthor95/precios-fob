@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  category    String   // "Granos", "Legumbres", "Azúcar", "Café"
+  unit        String   @default("kg")
+  ncm         String?  // Nomenclatura Común del Mercosur
+  description String?
+
+  // Costos de importación (porcentajes y supuestos)
+  fobUsd               Float   // precio FOB por unidad (USD)
+  freightInsuranceUsd  Float   @default(0)  // flete + seguro por unidad (USD) -> CIF
+  arancelPct           Float   @default(0)  // derecho de importación (%)
+  tasaEstadisticaPct   Float   @default(3) // tasa estadística (%)
+  ivaPct               Float   @default(21) // IVA (%)
+  fxArs                Float   // tipo de cambio ARS/USD usado
+
+  // Precio local de góndola (ARS por unidad)
+  localPriceArs        Float
+  localSource          String? // de dónde sale el precio local
+  fobSource            String? // de dónde sale el FOB
+
+  regulations ImportRegulation[]
+
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+model ImportRegulation {
+  id        String  @id @default(cuid())
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  title     String
+  organism  String  // SENASA, ANMAT/INAL, Aduana, Secretaría de Comercio
+  detail    String
+  url       String?
+}
